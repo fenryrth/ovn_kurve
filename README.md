@@ -1,113 +1,132 @@
 # Ovnindstillings-script
 
-Velkommen til dette lille Python-script, som hjælper med at oprette en ovn-kurve til den lille ovn in HeySpace:
+Et lille Python-script til at oprette ovnkurver til den lille ovn i HeySpace.
 
-- **Forskudt start** – Angiv, hvor mange timer ovnen skal vente, før den begynder at varme op.
-- **Flere temperatur-steps** – For hver etape indtaster du:
-  - Hvor lang tid (i timer) det tager at nå den ønskede temperatur.
-  - Sluttemperaturen (°C).
-  - Hvor længe temperaturen skal holdes (i timer).
-- **Afkøling før støbning** – Scriptet kan tilføje en automatisk afkølingsfase med en fast ramp-rate på 100 °C/time.
+Scriptet understøtter:
 
-Til sidst genererer scriptet en fil med 3 linjer pr. step (eller "sektion"), uden fil-endelse, som ovnen kan aflæse direkte.
+- **Forskudt start** i timer.
+- **Flere temperaturtrin** med rampetid, sluttemperatur og holdetid.
+- **Opvarmning og nedkøling** med en altid positiv ramp-rate.
+- **Valgfri afkøling før støbning** med fast ramp-rate på 100 °C/time.
+- **Kontrolvisning før filen gemmes**.
+
+Ovnprogrammet accepterer kun hele tal. Scriptet afrunder derfor ramp-rates og tider i minutter til nærmeste hele tal. Temperaturer indtastes som hele grader.
+
+## Krav
+
+- Python 3.10 eller nyere.
+- Ingen eksterne Python-pakker.
 
 ## Kom hurtigt i gang
 
-1. Klon eller download projektet, så du har `ovn_script.py` lokalt.
-2. Sørg for at have **Python 3** installeret.
-3. Åbn en terminal/kommandoprompt i mappen med scriptet.
-4. Kør følgende kommando:
+1. Klon eller download projektet.
+2. Åbn en terminal i projektmappen.
+3. Kør:
 
    ```sh
    python ovn_script.py
    ```
 
-5. Følg anvisningerne i terminalen:
-   - Indtast forskudt start (i timer) eller 0 for ingen.
-   - Indtast din nuværende temperatur (°C).
-   - Indtast antal steps.
-   - For hvert step:
-     - Antal timer til at nå næste temperatur.
-     - Sluttemperatur (°C).
-     - Holdetid (i timer).
-   - Vælg om der skal tilføjes en afkøling før støbning.
-   - Angiv filnavn (uden extension).
+4. Følg spørgsmålene i terminalen.
+5. Kontrollér den samlede ovnkurve.
+6. Bekræft, at kurven skal gemmes.
+7. Angiv et filnavn **uden punktum og uden extension**.
 
-6. Når du har tastet alle data ind, skriver scriptet en fil (du selv har navngivet) med 3 linjer pr. step:
+Timer kan indtastes med både dansk decimalkomma og punktum, eksempelvis `1,5` eller `1.5`.
 
-   ```
-   Ramp rate (°C/time)
-   Sluttemperatur (°C)
-   Holdetid (minutter)
-   ```
+## Filformat
 
-7. Hvis du har valgt forskudt start, tilføjes linjerne:
+Hver sektion skrives som tre linjer:
 
-   ```
-   9999
-   3
-   <Forskudt start i minutter>
-   ```
+```text
+Ramp-rate i °C/time
+Sluttemperatur i °C
+Holdetid i minutter
+```
 
-8. Hvis du har valgt afkøling før støbning, tilføjes der til sidst:
+Alle tre linjer indeholder hele tal.
 
-   ```
-   100
-   <Afkølings-temperatur>
-   <Afkølings-holdetid i minutter>
-   ```
+### Forskudt start
+
+Forskudt start skrives som:
+
+```text
+9999
+3
+<Forskudt start i minutter>
+```
+
+### Afkøling før støbning
+
+Den valgfri afsluttende afkøling bruger en fast, positiv ramp-rate på 100 °C/time:
+
+```text
+100
+<Afkølingstemperatur>
+<Holdetid i minutter>
+```
 
 ## Eksempel
 
-**Brugersession:**
+En session kan se sådan ud:
 
-```
+```text
 Hvor lang tid (i timer) for forskudt start? (0 = ingen): 2
-Indtast starttemperatur (°C): 20
-Hvor mange steps vil du indtaste? 1
+Indtast starttemperatur. Den temperatur som omgiver ovnen inden start (°C): 20
+Hvor mange steps vil du indtaste? 2
 
 --- Step 1 ---
-Hvor lang tid (i timer) til at nå næste temperatur? 2
+Hvor lang tid (i timer) til at nå temperaturen? 2
 Hvad er sluttemperaturen (°C)? 150
 Hvor lang holdetid (i timer) ved denne temperatur? 1
 
-Skal der være afkøling før støbning? (ja/nej): ja
-Hvilken temperatur skal der køles til? 80
-Hvor lang holdetid (i timer) ved den temperatur? 1
+--- Step 2 ---
+Hvor lang tid (i timer) til at nå temperaturen? 1
+Hvad er sluttemperaturen (°C)? 80
+Hvor lang holdetid (i timer) ved denne temperatur? 0,5
 
-Hvad skal filen hedde (uden extension)? min_ovnstyring
+Skal der være afkøling før støbning? (ja/nej): nej
 ```
 
-**Filoutput (`min_ovnstyring`):**
+Det andet trin er en nedkøling fra 150 °C til 80 °C. Ramp-raten beregnes som et positivt tal, så outputtet indeholder `70` og ikke `-70`.
 
-```
+Filoutputtet bliver:
+
+```text
 9999
 3
 120
 65
 150
 60
-100
+70
 80
-60
+30
 ```
 
-**Forklaring:**
+Filen gemmes uden filendelse, eksempelvis som `min_ovnstyring`.
 
-- `9999, 3, 120`: En forskudt start på 120 minutter (2 timer).
-- `65, 150, 60`: Ramp rate = 65 °C/time, sluttemp 150 °C, holdetid 60 minutter (1 time).
-- `100, 80, 60`: Afkøling fra 150 °C til 80 °C med 100 °C/time, hold 80 °C i 60 minutter (1 time).
+## Validering og sikkerhed
 
-## Tip
+Scriptet:
 
-- Ønsker du at justere starttemperaturen, skal du blot indtaste en ny værdi, når scriptet spørger.
-- Har du ingen afkøling før støbning, svarer du blot **“nej”** til sidst.
-- Scriptet konverterer holdetid fra timer til minutter i filen, så ovnen læser det korrekt.
-- Husk at give filen et tydeligt navn, så du kan genkende netop den kurve, du har genereret.
+- afviser ugyldige tal og spørger igen,
+- afviser negative tider,
+- kræver mindst ét temperaturtrin,
+- advarer før en eksisterende fil overskrives,
+- afviser filnavne med extension eller mappesti,
+- viser hele kurven, før den kan gemmes.
 
-## Bidrag
+Kontrollér altid den genererede kurve på ovnens display, før ovnen startes.
 
-- Du er velkommen til at lave **pull requests** eller **issues** for at forbedre scriptet.
+## Tests
 
-**God fornøjelse!**
+Kør testene med:
 
+```sh
+python -m unittest discover -s tests -v
+```
+
+## Licens
+
+Projektet er udgivet under CC0 1.0 Universal.
